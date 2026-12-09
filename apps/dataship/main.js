@@ -3,6 +3,7 @@ import { EventEmitter } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 
+const port = process.env.PORT ?? 671;
 const emitter = new EventEmitter();
 let state = {
   fuel: 0,
@@ -74,6 +75,6 @@ createServer(async (req, res) => {
     res.writeHead(404);
     res.end();
   }
-}).listen(671, () => {
-  console.log('🚀 Add fuel server running at http://localhost:671');
+}).listen(port, () => {
+  console.log(`🚀 Add fuel server running at http://localhost:${port}`);
 });

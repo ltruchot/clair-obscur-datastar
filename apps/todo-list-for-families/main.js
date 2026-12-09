@@ -20,6 +20,7 @@ leoProfanity.loadDictionary('en');
 leoProfanity.add(leoProfanity.getDictionary('fr'));
 
 // Initialize event store
+const port = process.env.PORT ?? 669;
 const todoEventStore = new TodoEventStore();
 
 // Keep track of active streams
@@ -165,6 +166,6 @@ createServer(async (req, res) => {
       res.end();
     }
   }
-}).listen(669, () => {
-  console.log('🚀 Todo List For Families server running at http://localhost:669');
+}).listen(port, () => {
+  console.log(`🚀 Todo List For Families server running at http://localhost:${port}`);
 });
