@@ -31,9 +31,9 @@ pnpm test            # Run all tests
 
 `render.yaml` is a [Render Blueprint](https://render.com/docs/blueprint-spec) for the Gods Academy workspace. It declares three free web services, each on its own subdomain:
 
-- `clair-obscur` (minesweeper): https://clair-obscur.gods.academy
-- `dataship`: https://dataship.gods.academy
-- `todo-list-for-families`: https://todolist.gods.academy
+- `datastar-clair-obscur` (minesweeper): https://datastar-clair-obscur.gods.academy
+- `datastar-dataship`: https://datastar-dataship.gods.academy
+- `datastar-todo-list-for-families`: https://datastar-todolist.gods.academy
 
 Each subdomain needs a `CNAME` record pointing to the service's `onrender.com` host. The projects page of [developers-hub](https://github.com/Gods-Academy/developers-hub) links to them.
 

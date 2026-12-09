@@ -1,8 +1,8 @@
 services:
   - type: web
-    name: clair-obscur
+    name: datastar-clair-obscur
     domains:
-      - clair-obscur.gods.academy
+      - datastar-clair-obscur.gods.academy
     runtime: node
     plan: free
     region: frankfurt
@@ -27,9 +27,9 @@ services:
         generateValue: true
 
   - type: web
-    name: dataship
+    name: datastar-dataship
     domains:
-      - dataship.gods.academy
+      - datastar-dataship.gods.academy
     runtime: node
     plan: free
     region: frankfurt
@@ -49,9 +49,9 @@ services:
         value: "true"
 
   - type: web
-    name: todo-list-for-families
+    name: datastar-todo-list-for-families
     domains:
-      - todolist.gods.academy
+      - datastar-todolist.gods.academy
     runtime: node
     plan: free
     region: frankfurt
