@@ -1,0 +1,65 @@
+services:
+  - type: web
+    name: clair-obscur
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    autoDeployTrigger: commit
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm build
+    startCommand: pnpm serve
+    buildFilter:
+      paths:
+        - apps/clair-obscur/**
+        - packages/**
+        - .nvmrc
+        - package.json
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+    envVars:
+      - key: SKIP_INSTALL_DEPS
+        value: "true"
+      - key: STAGE_ENV
+        value: production
+      - key: AUTH_SECRET
+        generateValue: true
+
+  - type: web
+    name: dataship
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    autoDeployTrigger: commit
+    buildCommand: corepack enable && pnpm install --frozen-lockfile
+    startCommand: pnpm serve:dataship
+    buildFilter:
+      paths:
+        - apps/dataship/**
+        - .nvmrc
+        - package.json
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+    envVars:
+      - key: SKIP_INSTALL_DEPS
+        value: "true"
+
+  - type: web
+    name: todo-list-for-families
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    autoDeployTrigger: commit
+    buildCommand: corepack enable && pnpm install --frozen-lockfile
+    startCommand: pnpm serve:todo-list-for-families
+    buildFilter:
+      paths:
+        - apps/todo-list-for-families/**
+        - .nvmrc
+        - package.json
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+    envVars:
+      - key: SKIP_INSTALL_DEPS
+        value: "true"
