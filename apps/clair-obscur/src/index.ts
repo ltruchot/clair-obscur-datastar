@@ -13,17 +13,16 @@ import { DefaultAnimalNameGenerator } from '@clair-obscur-workspace/funny-animal
 
 // local
 import { HomeController } from '@/home/adapters/in/web/home-controller';
-import { LevelQueryService } from '@/home/adapters/out/level/level-query.service';
-import { EventStorePixelGridAdapter } from '@/home/adapters/out/pixelgrid/event-store-pixel-grid-adapter';
-import { PixelGridCommandService } from '@/home/adapters/out/pixelgrid/pixelgrid-command.service';
-import { PixelGridQueryService } from '@/home/adapters/out/pixelgrid/pixelgrid-query.service';
+import { LevelStoreRepository } from '@/home/adapters/out/level/level-store-repository';
+import { EventStorePixelGridRepository } from '@/home/adapters/out/pixelgrid/event-store-pixel-grid-repository';
 import { EventStoreSessionAdapter } from '@/home/adapters/out/session/event-store-session-adapter';
 import { SessionCommandService } from '@/home/adapters/out/session/session-command.service';
 import { SessionQueryService } from '@/home/adapters/out/session/session-query.service';
 import { SessionService } from '@/home/adapters/out/session/session-service';
+import { injectDependencies, type GameUsecases } from '@/home/domain/usecases';
 
-import { getLevelConfiguration, getNextLevelIndex } from '@/home/infrastructure/level/level-configuration';
 import { LevelStoreService } from '@/home/infrastructure/level/level-store.service';
+import { TimeoutLevelCompletionScheduler } from '@/home/infrastructure/level/timeout-level-completion-scheduler';
 import { PixelGridEventStore } from '@/home/infrastructure/pixelgrid/pixel-grid-event-store.service';
 import { SessionData } from '@/home/infrastructure/session';
 import { SessionEventStore } from '@/home/infrastructure/session/session-event-store.service';
@@ -72,43 +71,21 @@ const sessionCommandService = new SessionCommandService(sessionAdapter, sessionA
 const sessionQueryService = new SessionQueryService(sessionAdapter);
 const sessionService = new SessionService(sessionQueryService, sessionCommandService);
 
-const levelStoreService = new LevelStoreService();
-const levelQueryService = new LevelQueryService(levelStoreService);
-
-const initialLevel = levelStoreService.getCurrentLevel();
-
 const pixelGridEventStore = new PixelGridEventStore();
-pixelGridEventStore.initialize(initialLevel.pixelData);
-
-pixelGridEventStore.setOnLevelCompleteCallback(() => {
-  const currentLevelIndex = levelStoreService.getCurrentLevelIndex();
-  const nextLevelIndex = getNextLevelIndex(currentLevelIndex);
-  console.log('[LevelComplete] Callback triggered:', {
-    currentLevelIndex,
-    nextLevelIndex,
-  });
-  levelStoreService.setCurrentLevelIndex(nextLevelIndex);
-  const nextLevel = getLevelConfiguration(nextLevelIndex);
-  console.log('[LevelComplete] Next level loaded:', {
-    levelIndex: nextLevel.index,
-    levelClue: nextLevel.clue,
-    pixelDataKeys: Object.keys(nextLevel.pixelData).length,
-  });
-  pixelGridEventStore.initialize(nextLevel.pixelData, true);
+const levelCompletionScheduler = new TimeoutLevelCompletionScheduler(() => gameUsecases.completeLevel());
+const gameUsecases: GameUsecases = injectDependencies({
+  pixelGridRepository: new EventStorePixelGridRepository(pixelGridEventStore),
+  levelRepository: new LevelStoreRepository(new LevelStoreService()),
+  levelCompletionScheduler,
 });
-
-const pixelGridAdapter = new EventStorePixelGridAdapter(pixelGridEventStore);
-const pixelGridQueryService = new PixelGridQueryService(pixelGridAdapter);
-const pixelGridCommandService = new PixelGridCommandService(pixelGridAdapter);
+gameUsecases.resetPixelGrid();
 
 const homeController = new HomeController(
   sessionEventStore,
   sessionCommandService,
   sessionService,
   pixelGridEventStore,
-  pixelGridQueryService,
-  pixelGridCommandService,
-  levelQueryService,
+  gameUsecases,
 );
 
 // Use globalThis to survive HMR reloads in development

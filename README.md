@@ -63,10 +63,10 @@ clair-obscur-datastar/
 │   │   │   │   │   │       ├── home-controller.ts
 │   │   │   │   │   │       └── home-page.tsx
 │   │   │   │   │   └── out/         # Outbound adapters (DB, external services)
+│   │   │   │   │       ├── level/
+│   │   │   │   │       │   └── level-store-repository.ts
 │   │   │   │   │       ├── pixelgrid/
-│   │   │   │   │       │   ├── event-store-pixel-grid-adapter.ts
-│   │   │   │   │       │   ├── pixelgrid-command.service.ts
-│   │   │   │   │       │   └── pixelgrid-query.service.ts
+│   │   │   │   │       │   └── event-store-pixel-grid-repository.ts
 │   │   │   │   │       └── session/
 │   │   │   │   │           ├── event-store-session-adapter.ts
 │   │   │   │   │           ├── hono-session-adapter.ts
@@ -74,8 +74,16 @@ clair-obscur-datastar/
 │   │   │   │   │           ├── session-query.service.ts
 │   │   │   │   │           └── session-service.ts
 │   │   │   │   ├── domain/          # Business logic (isolated core)
+│   │   │   │   │   ├── service_provider_interfaces/  # Ports implemented by outbound adapters
+│   │   │   │   │   ├── usecases/    # One function per user intention, dependencies injected
+│   │   │   │   │   ├── errors.ts
+│   │   │   │   │   ├── level.ts
 │   │   │   │   │   └── pixel-grid.ts
 │   │   │   │   └── infrastructure/  # Technical infrastructure
+│   │   │   │       ├── level/
+│   │   │   │       │   ├── level-configuration.ts
+│   │   │   │       │   ├── level-store.service.ts
+│   │   │   │       │   └── timeout-level-completion-scheduler.ts
 │   │   │   │       ├── pixelgrid/
 │   │   │   │       │   ├── pixel-grid-event-store.service.ts
 │   │   │   │       │   └── pixel-grid-event-store.types.ts
@@ -163,4 +171,3 @@ clair-obscur-datastar/
 ├── README.md                         # Project documentation
 └── tsconfig.root.json                # TypeScript root config
 ```
-

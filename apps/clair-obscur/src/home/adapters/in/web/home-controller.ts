@@ -1,8 +1,6 @@
-import { LevelQueryService } from '@/home/adapters/out/level/level-query.service';
-import { PixelGridCommandService } from '@/home/adapters/out/pixelgrid/pixelgrid-command.service';
-import { PixelGridQueryService } from '@/home/adapters/out/pixelgrid/pixelgrid-query.service';
 import { SessionCommandService } from '@/home/adapters/out/session/session-command.service';
 import type { PixelChange } from '@/home/domain/pixel-grid';
+import type { GameUsecases } from '@/home/domain/usecases';
 import { PixelGridEventStore } from '@/home/infrastructure/pixelgrid/pixel-grid-event-store.service';
 import { SessionEventStore } from '@/home/infrastructure/session/session-event-store.service';
 import { closeStream } from '@/shared/infrastructure/datastar-stream';
@@ -18,9 +16,7 @@ export class HomeController {
     private readonly commandService: SessionCommandService,
     private readonly sessionService: SessionService,
     private readonly pixelGridEventStore: PixelGridEventStore,
-    private readonly pixelGridQueryService: PixelGridQueryService,
-    private readonly pixelGridCommandService: PixelGridCommandService,
-    private readonly levelQueryService: LevelQueryService,
+    private readonly gameUsecases: GameUsecases,
   ) {}
 
   /**
@@ -48,14 +44,11 @@ export class HomeController {
 
     const { animalName, color, fontFamily } = this.sessionService.extractSessionData(session);
     const sessionItems = await this.sessionService.extractSessionListItems(session);
-    const pixelData = { pixelGrid: this.pixelGridQueryService.getPixelGrid(), timestamp: new Date().getTime() };
-    const victory = this.pixelGridQueryService.checkVictory();
+    const { pixelGrid, isSolved, level } = this.gameUsecases.getGameBoard();
+    const pixelData = { pixelGrid, timestamp: new Date().getTime() };
     const isMobile = this.detectMobileDevice(c);
-    const currentLevel = this.levelQueryService.getCurrentLevel();
 
-    return c.html(
-      getHomeHTMLPage(animalName, color, fontFamily, sessionItems, pixelData, victory, isMobile, currentLevel),
-    );
+    return c.html(getHomeHTMLPage(animalName, color, fontFamily, sessionItems, pixelData, isSolved, isMobile, level));
   }
 
   broadcastEvents(c: Context): Response {
@@ -98,9 +91,10 @@ export class HomeController {
             closeStream(stream);
           });
 
-          unsubscribePixelGridStore = this.pixelGridEventStore.subscribe(currentSession.id.value, (state) => {
+          unsubscribePixelGridStore = this.pixelGridEventStore.subscribe(currentSession.id.value, () => {
+            const { pixelGrid, isSolved, level } = this.gameUsecases.getGameBoard();
             const pixelData = JSON.stringify({
-              pixelGrid: state.pixelGrid,
+              pixelGrid,
               timestamp: new Date().getTime(),
             }).replace(/"/g, '&quot;');
 
@@ -109,7 +103,7 @@ export class HomeController {
               data-preserve-attr="data-on:pixelclick data-attr:last-change data-attr:victory"
               data-attr:pixels="${pixelData}"></pixel-grid>
               <div id="level-info">
-                <strong>Level ${this.levelQueryService.getCurrentLevelIndex() + 1}</strong>: ${this.levelQueryService.getCurrentLevel().clue}
+                <strong>Level ${level.index + 1}</strong>: ${level.clue}
               </div>`;
 
             stream.patchElements(pixelGridElement);
@@ -117,7 +111,7 @@ export class HomeController {
             stream.patchSignals(
               JSON.stringify({
                 _lastChange: { x: -1, y: -1, guess: -1, timestamp: new Date().getTime() },
-                _victory: state.victory,
+                _victory: isSolved,
               }),
             );
           });
@@ -125,8 +119,8 @@ export class HomeController {
           unsubscribePixelGridStoreLastChange = this.pixelGridEventStore.subscribeLastChange(
             currentSession.id.value,
             (lastChange: PixelChange) => {
-              const victory = this.pixelGridQueryService.checkVictory();
-              stream.patchSignals(JSON.stringify({ _lastChange: lastChange, _victory: victory }));
+              const { isSolved } = this.gameUsecases.getGameBoard();
+              stream.patchSignals(JSON.stringify({ _lastChange: lastChange, _victory: isSolved }));
             },
           );
 
@@ -214,7 +208,7 @@ export class HomeController {
         return c.json({ success: false, error: 'Invalid guess value' }, 400);
       }
 
-      this.pixelGridCommandService.updatePixelGuess(x, y, guess);
+      this.gameUsecases.playPixelGuess({ x, y, guess });
 
       return c.json({ success: true }, 202);
     } catch {
@@ -223,22 +217,22 @@ export class HomeController {
   }
 
   resetPixelGrid(c: Context): Response {
-    this.pixelGridCommandService.resetPixelGrid();
+    this.gameUsecases.resetPixelGrid();
     return c.json({ success: true }, 202);
   }
 
   cheatPixelGrid(c: Context): Response {
-    this.pixelGridCommandService.cheatPixelGrid();
+    this.gameUsecases.clearWrongGuesses();
     return c.json({ success: true }, 202);
   }
 
   almostWinLevel(c: Context): Response {
-    this.pixelGridCommandService.almostWinLevel();
+    this.gameUsecases.almostSolvePixelGrid();
     return c.json({ success: true }, 202);
   }
 
   nextLevel(c: Context): Response {
-    this.pixelGridCommandService.nextLevel();
+    this.gameUsecases.completeLevel();
     return c.json({ success: true }, 202);
   }
 }
