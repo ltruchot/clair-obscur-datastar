@@ -29,7 +29,7 @@ pnpm test            # Run all tests
 
 ## Deployment
 
-`render.yaml` is a [Render Blueprint](https://render.com/docs/blueprint-spec) for the Gods Academy workspace. It declares three free web services, each on its own subdomain:
+`render.yaml` is a [Render Blueprint](https://render.com/docs/blueprint-spec) for the Gods Academy workspace. It declares three web services, each on its own subdomain. The game runs on the smallest paid plan (`0.5c-512mb`) so it never sleeps; the two other demos stay free:
 
 - `datastar-clair-obscur` (minesweeper): https://datastar-clair-obscur.gods.academy
 - `datastar-dataship`: https://datastar-dataship.gods.academy
