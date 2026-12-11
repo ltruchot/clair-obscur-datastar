@@ -24,10 +24,7 @@ export class PixelGridEventStore {
   private onLevelCompleteCallback: OnLevelCompleteCallback | null = null;
 
   initialize(basePixelData: PixelData, notify = false): void {
-    if (this.resetTimeoutId !== null) {
-      clearTimeout(this.resetTimeoutId);
-      this.resetTimeoutId = null;
-    }
+    this.cancelLevelCompletion();
 
     const pixelGrid: PixelGridData = {};
 
@@ -48,10 +45,7 @@ export class PixelGridEventStore {
   }
 
   reset(): void {
-    if (this.resetTimeoutId !== null) {
-      clearTimeout(this.resetTimeoutId);
-      this.resetTimeoutId = null;
-    }
+    this.cancelLevelCompletion();
     this.state.pixelGrid = structuredClone(this.basePixelGrid);
     this.notifySubscribers();
   }
@@ -159,29 +153,38 @@ export class PixelGridEventStore {
     this.lastChangeSubscribers.forEach((subscriber) => subscriber({ ...lastChange, timestamp: new Date().getTime() }));
 
     const victory = this._checkVictory();
-    if (victory && this.resetTimeoutId === null) {
-      this.resetTimeoutId = setTimeout(() => {
-        if (this.onLevelCompleteCallback) {
-          this.onLevelCompleteCallback();
-        } else {
-          this.reset();
-        }
-      }, 20_000);
-    }
+    this.syncLevelCompletion(victory);
   }
 
   private notifySubscribers(): void {
     const currentState = this.read();
     const victory = this._checkVictory();
     this.subscribers.forEach((subscriber) => subscriber({ ...currentState, victory }));
-    if (victory && this.resetTimeoutId === null) {
-      this.resetTimeoutId = setTimeout(() => {
-        if (this.onLevelCompleteCallback) {
-          this.onLevelCompleteCallback();
-        } else {
-          this.reset();
-        }
-      }, 20_000);
+    this.syncLevelCompletion(victory);
+  }
+
+  private syncLevelCompletion(victory: boolean): void {
+    if (!victory) {
+      this.cancelLevelCompletion();
+      return;
+    }
+    if (this.resetTimeoutId !== null) {
+      return;
+    }
+    this.resetTimeoutId = setTimeout(() => {
+      this.resetTimeoutId = null;
+      if (this.onLevelCompleteCallback) {
+        this.onLevelCompleteCallback();
+      } else {
+        this.reset();
+      }
+    }, 20_000);
+  }
+
+  private cancelLevelCompletion(): void {
+    if (this.resetTimeoutId !== null) {
+      clearTimeout(this.resetTimeoutId);
+      this.resetTimeoutId = null;
     }
   }
 
